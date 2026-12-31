@@ -492,22 +492,38 @@
     const playBtn = $("#btnVocabPlay");
     if (playBtn) playBtn.onclick = () => speak(v.word, v.lang);
     $("#btnVocabNext").onclick = () => { vIndex = (vIndex + 1) % items.length; renderVocab(); };
-    $("#btnVocabCheck").onclick = () => {
+   $("#btnVocabCheck").onclick = () => {
       const ans = $("#vocabAnswerInput").value.trim().toLowerCase();
       const res = $("#vocabResult");
       if (!ans) return;
       const isTargetMode = mode === "audio-target" || mode === "pt-target";
       if (isTargetMode) {
-        const ok = ans === v.word.toLowerCase().split(" ")[0];
-        res.innerHTML = ok
-          ? `<div class="verdict">Acerto pleno! (${escapeHTML(v.word)})</div>`
-          : `<div class="verdict">Erro — esperado: ${escapeHTML(v.word)}</div>`;
+        const norm = (s) => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
+        const ansNorm = norm(ans);
+        const wordBase = norm(v.word.split(" ")[0]);
+        const wordFull = norm(v.word);
+        const ipaParts = String(v.ipa || "")
+          .split("|")
+          .map((p) => norm(p))
+          .filter(Boolean);
+
+        const isExact = ansNorm === wordBase || ansNorm === wordFull;
+        const isJaReading = v.lang === "ja-JP" && ipaParts.includes(ansNorm);
+        const ok = isExact || isJaReading;
+
+        if (ok && isJaReading && !isExact) {
+          res.innerHTML = `<div class="verdict">Acerto (leitura/kana/romaji) — revise o kanji: ${escapeHTML(v.word)}</div>`;
+        } else {
+          res.innerHTML = ok
+            ? `<div class="verdict">Acerto pleno! (${escapeHTML(v.word)})</div>`
+            : `<div class="verdict">Erro - esperado: ${escapeHTML(v.word)}</div>`;
+        }
       } else {
         const hitTarget = targetSense.meaningPt.some((m) => m.toLowerCase() === ans);
         const hitOther = v.senses.some((s) => s.id !== targetSense.id && s.meaningPt.some((m) => m.toLowerCase() === ans));
         if (hitTarget) res.innerHTML = `<div class="verdict">Acerto pleno no contexto!</div>`;
-        else if (hitOther) res.innerHTML = `<div class="verdict">Acerto parcial / fora do contexto atual — esse sentido existe em "${escapeHTML(v.word)}", mas aqui o foco era: ${escapeHTML(targetSense.meaningPt[0])}.</div>`;
-        else res.innerHTML = `<div class="verdict">Erro — sentido neste contexto: ${escapeHTML(targetSense.meaningPt.join(", "))}</div>`;
+        else if (hitOther) res.innerHTML = `<div class="verdict">Acerto parcial / fora do contexto atual – esse sentido existe em "${escapeHTML(v.word)}", mas aqui o foco era: ${escapeHTML(targetSense.meaningPt[0])}</div>`;
+        else res.innerHTML = `<div class="verdict">Erro – sentido neste contexto: ${escapeHTML(targetSense.meaningPt.join(", "))}</div>`;
       }
       state.logs.push({
         id: "vlog_" + Date.now(),
@@ -525,7 +541,6 @@
       });
       saveState();
     };
-  }
 
   // Expor API interna para o modules.js (Parte 3)
   window.LexiForge = {
