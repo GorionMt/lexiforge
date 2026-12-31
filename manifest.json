@@ -1,0 +1,10 @@
+{
+  "name": "LexiForge — Idiomas A1–C1",
+  "short_name": "LexiForge",
+  "description": "Estudo multi-idiomas offline-first com parênteses, vocabulário 1k-20k, shadowing e relatórios.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f131a",
+  "theme_color": "#0f131a",
+  "icons": []
+}

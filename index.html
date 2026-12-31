@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LexiForge — Estudo Multi-Idiomas (A1–C1)</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#0f131a" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">LF</span>
+      <div>
+        <strong>LexiForge</strong>
+        <small id="activeLangLabel">en-US · B1→C1</small>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <select id="langSelect" aria-label="Idioma ativo"></select>
+      <div class="pill" title="Ofensiva por mérito">🔥 <span id="streakCount">0</span>d</div>
+      <div class="pill muted" title="Tokens estimados na sessão">⚡ <span id="tokenEstimate">0</span> tok</div>
+      <button id="btnQuickCapture" class="btn btn-accent" type="button">+ Dúvida de rua</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="today" type="button">Hoje</button>
+    <button class="tab" data-tab="studio" type="button">Estúdio</button>
+    <button class="tab" data-tab="vocab" type="button">Vocabulário 1k–20k</button>
+    <button class="tab" data-tab="shadowing" type="button">Shadowing</button>
+    <button class="tab" data-tab="diary" type="button">Diário & Cenários</button>
+    <button class="tab" data-tab="import" type="button">Importar PDF</button>
+    <button class="tab" data-tab="reports" type="button">Relatórios</button>
+    <button class="tab" data-tab="settings" type="button">IA & Backup</button>
+  </nav>
+
+  <main class="container">
+    <!-- 1. HOJE / COBRANÇA -->
+    <section id="tab-today" class="panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Cobrança & Ritmo</h2>
+          <div class="row wrap gap">
+            <label class="field">
+              <span>Modo da fase</span>
+              <select id="modeSelect">
+                <option value="normal">Normal</option>
+                <option value="correria">Correria (só travas + exportação)</option>
+                <option value="curta">Janela curta (2–3 min)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Meta diária (blocos)</span>
+              <input id="dailyGoalInput" type="number" min="1" max="20" value="2" />
+            </label>
+          </div>
+          <div class="stats-row" id="todayStats"></div>
+          <div class="row wrap gap mt">
+            <button id="btnStartBlock" class="btn btn-primary" type="button">Iniciar bloco</button>
+            <button id="btnTravasOnly" class="btn btn-secondary" type="button">Resolver travas</button>
+            <button id="btnRescueStreak" class="btn btn-ghost" type="button">Resgatar ofensiva</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Alertas Inteligentes</h2>
+          <ul id="alertsList" class="list"></ul>
+        </div>
+      </div>
+
+      <div class="card mt">
+        <h3>Caixa de Dúvidas de Rua</h3>
+        <div id="streetCaptureList" class="list"></div>
+      </div>
+    </section>
+
+    <!-- 2. ESTÚDIO DE QUESTÃO -->
+    <section id="tab-studio" class="panel">
+      <div class="card">
+        <div class="row between wrap gap">
+          <div>
+            <span class="badge" id="qSourceBadge">book_import</span>
+            <span class="badge subtle" id="qMetaBadge">B1 · gramática</span>
+          </div>
+          <div class="row gap">
+            <button id="btnPrevQ" class="btn btn-ghost" type="button">← Anterior</button>
+            <button id="btnNextQ" class="btn btn-ghost" type="button">Próxima →</button>
+          </div>
+        </div>
+        <h2 id="qPrompt" class="mt">Carregando questão...</h2>
+        <p id="qContext" class="muted"></p>
+
+        <div class="editor-toolbar mt">
+          <button type="button" class="btn btn-chip" data-insert="(...)">Inserir (socorro)</button>
+          <button type="button" class="btn btn-chip" data-insert="[...]">Inserir [pergunta]</button>
+          <button type="button" class="btn btn-chip" id="btnSpeakPrompt">🔊 Ouvir enunciado</button>
+          <button type="button" class="btn btn-chip" id="btnToggleBlind">🙈 Reconstrução às cegas</button>
+        </div>
+
+        <div class="editor-wrap mt">
+          <div id="editorHighlight" class="editor-highlight" aria-hidden="true"></div>
+          <textarea id="answerInput" rows="4" placeholder="Escreva na língua-alvo. Use (dúvida em PT) e [pergunta direta ao tutor]."></textarea>
+        </div>
+
+        <div class="row between wrap gap mt">
+          <div class="row gap wrap" id="certaintyGroup">
+            <button class="btn btn-chip active" data-cert="certeza" type="button">Certeza</button>
+            <button class="btn btn-chip" data-cert="chute" type="button">Chute calculado</button>
+            <button class="btn btn-chip" data-cert="travei" type="button">Travei</button>
+          </div>
+          <div class="row gap">
+            <button id="btnGradeLocal" class="btn btn-secondary" type="button">Registrar / Pré-avaliar</button>
+            <button id="btnGradeAI" class="btn btn-primary" type="button">Corrigir com IA</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="feedbackCard" class="card mt hidden">
+        <h3>Correção em Camadas</h3>
+        <div id="feedbackVerdict" class="verdict"></div>
+        <div id="feedbackParens" class="mt"></div>
+        <div id="feedbackDiag" class="mt"></div>
+        <div id="feedbackUpgrade" class="mt"></div>
+        <div class="row gap mt">
+          <button id="btnWhyWrong" class="btn btn-ghost" type="button">Por que isso está errado?</button>
+          <button id="btnGenVariation" class="btn btn-secondary" type="button">Gerar variação</button>
+          <button id="btnCompareBeforeAfter" class="btn btn-ghost" type="button">Antes vs. depois</button>
+        </div>
+        <div id="feedbackDeep" class="callout mt hidden"></div>
+      </div>
+    </section>
+
+    <!-- 3. VOCABULÁRIO 1K–20K -->
+    <section id="tab-vocab" class="panel">
+      <div class="card">
+        <div class="row between wrap gap">
+          <h2>Vocabulário por Frequência (1k–20k)</h2>
+          <div class="row gap wrap">
+            <select id="vocabTierSelect">
+              <option value="1k">Top 1k</option>
+              <option value="2k">Top 2k</option>
+              <option value="5k">Top 5k</option>
+              <option value="10k">Top 10k</option>
+              <option value="20k">Top 20k</option>
+            </select>
+            <select id="vocabModeSelect">
+              <option value="audio-target">Áudio → Idioma</option>
+              <option value="audio-pt">Áudio → Português</option>
+              <option value="pt-target">Português → Idioma</option>
+              <option value="target-pt">Idioma → Português</option>
+            </select>
+          </div>
+        </div>
+        <div class="mt" id="vocabCardArea"></div>
+      </div>
+    </section>
+
+    <!-- 4. SHADOWING OBRIGATÓRIO -->
+    <section id="tab-shadowing" class="panel">
+      <div class="card">
+        <h2>Checkpoint de Shadowing Obrigatório</h2>
+        <p class="muted">Ciclo: 1) Ouvir referência → 2) Gravar → 3) Ouvir A/B lado a lado para liberar o check.</p>
+        <p id="shadowPhrase" class="quote mt"></p>
+        <div class="row wrap gap mt">
+          <button id="btnShadowRef" class="btn btn-secondary" type="button">1. Ouvir referência</button>
+          <button id="btnShadowRec" class="btn btn-accent" type="button">2. Gravar voz</button>
+          <button id="btnShadowStop" class="btn btn-ghost" type="button" disabled>Parar</button>
+          <button id="btnShadowPlayAB" class="btn btn-secondary" type="button" disabled>3. Comparar A/B</button>
+          <button id="btnShadowCheck" class="btn btn-primary" type="button" disabled>Concluir Shadowing</button>
+        </div>
+        <audio id="shadowAudioRef" controls class="mt hidden"></audio>
+        <audio id="shadowAudioUser" controls class="mt hidden"></audio>
+        <div id="shadowTranscript" class="callout mt hidden"></div>
+      </div>
+    </section>
+
+    <!-- 5. DIÁRIO & CENÁRIOS HIPOTÉTICOS -->
+    <section id="tab-diary" class="panel">
+      <div class="card">
+        <div class="row between wrap gap">
+          <h2>Diário Aleatório & Roteiros Hipotéticos</h2>
+          <div class="row gap">
+            <select id="diaryCategory">
+              <option value="cotidiano">Cotidiano</option>
+              <option value="hipotetico">Roteiro hipotético (encadeado)</option>
+            </select>
+            <button id="btnNewPrompt" class="btn btn-secondary" type="button">Novo prompt</button>
+          </div>
+        </div>
+        <p id="diaryPromptText" class="quote mt"></p>
+        <textarea id="diaryAnswer" rows="4" class="mt" placeholder="Responda aqui (pode usar parênteses)..."></textarea>
+        <div class="row wrap gap mt">
+          <button id="btnCopyQA" class="btn btn-primary" type="button">Copiar Pergunta + Resposta</button>
+          <button id="btnDiaryGradeAI" class="btn btn-secondary" type="button">Corrigir com IA</button>
+        </div>
+        <div id="diaryFeedback" class="callout mt hidden"></div>
+      </div>
+    </section>
+
+    <!-- 6. IMPORTAR PDF / LOTE -->
+    <section id="tab-import" class="panel">
+      <div class="card">
+        <h2>Pipeline de Importação (Lote / OCR)</h2>
+        <p class="muted">Cole texto bruto de PDF ou JSON de questões. O parser limpa quebras, padroniza lacunas e sinaliza alertas.</p>
+        <textarea id="importRawInput" rows="7" class="mt" placeholder="Ex.: 1. She ___ (go) to London yesterday. Answer: went&#10;Ou cole um array JSON de questões..."></textarea>
+        <div class="row wrap gap mt">
+          <button id="btnParseImport" class="btn btn-primary" type="button">Limpar & Auditar Lote</button>
+          <button id="btnApproveImport" class="btn btn-secondary" type="button" disabled>Aprovar válidos</button>
+        </div>
+        <div id="importQueue" class="list mt"></div>
+      </div>
+    </section>
+
+    <!-- 7. RELATÓRIOS & FAIXA DE DATAS -->
+    <section id="tab-reports" class="panel">
+      <div class="card">
+        <h2>Fechamento & Exportação por Período</h2>
+        <div class="row wrap gap mt">
+          <select id="reportMode">
+            <option value="today">Hoje</option>
+            <option value="date">Data específica</option>
+            <option value="range">Faixa de datas</option>
+          </select>
+          <input id="reportDateStart" type="date" />
+          <input id="reportDateEnd" type="date" />
+          <button id="btnBuildReport" class="btn btn-secondary" type="button">Gerar relatório</button>
+          <button id="btnBatchReverseAI" class="btn btn-accent" type="button">Tradução reversa em lote (IA)</button>
+        </div>
+        <div class="row wrap gap mt">
+          <button id="btnCopyReportText" class="btn btn-primary" type="button">Copiar Texto (IA)</button>
+          <button id="btnCopyReportJSON" class="btn btn-ghost" type="button">Copiar JSON</button>
+        </div>
+        <pre id="reportOutput" class="codebox mt"></pre>
+      </div>
+    </section>
+
+    <!-- 8. CONFIGURAÇÕES, IA & BACKUP -->
+    <section id="tab-settings" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Cofre Local de API (Gemini)</h2>
+          <label class="field mt">
+            <span>API Key (salva só neste navegador)</span>
+            <input id="apiKeyInput" type="password" placeholder="AIza..." />
+          </label>
+          <label class="field mt">
+            <span>Modelo econômico</span>
+            <select id="modelSelect">
+              <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (econômico)</option>
+              <option value="gemini-2.5-flash">gemini-2.5-flash (equilibrado)</option>
+            </select>
+          </label>
+          <div class="row gap mt">
+            <button id="btnSaveSettings" class="btn btn-primary" type="button">Salvar</button>
+            <button id="btnClearCache" class="btn btn-ghost" type="button">Limpar cache IA</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Backup & Restauração JSON</h2>
+          <div class="row wrap gap mt">
+            <button id="btnExportBackup" class="btn btn-secondary" type="button">Baixar backup JSON</button>
+            <label class="btn btn-ghost">
+              Restaurar JSON
+              <input id="restoreFileInput" type="file" accept="application/json" hidden />
+            </label>
+          </div>
+          <p id="storageStatus" class="muted mt"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Dúvida de Rua -->
+  <dialog id="quickCaptureDialog" class="dialog">
+    <form method="dialog" class="dialog-card">
+      <h3>Captura Relâmpago (2s)</h3>
+      <input id="quickTerm" type="text" placeholder="Expressão, palavra ou frase ouvida..." required />
+      <input id="quickCtx" type="text" placeholder="Contexto (jogo, série, aula, conversa)" class="mt" />
+      <div class="row end gap mt">
+        <button class="btn btn-ghost" value="cancel">Cancelar</button>
+        <button id="btnSaveQuickCapture" class="btn btn-primary" value="default">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+  <script src="modules.js"></script>
+</body>
+</html>
