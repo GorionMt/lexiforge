@@ -41,7 +41,9 @@
 
   function pickShadowPhrase() {
     const state = getState();
-    const list = SHADOW_PHRASES[state.activeLang] || SHADOW_PHRASES["en-US"];
+    const custom = (state.shadowPhrasesCustom && state.shadowPhrasesCustom[state.activeLang]) || [];
+    const fallback = SHADOW_PHRASES[state.activeLang] || SHADOW_PHRASES["en-US"];
+    const list = custom.length ? custom : fallback;
     const phrase = list[Math.floor(Math.random() * list.length)];
     const el = $("#shadowPhrase");
     if (el) el.textContent = phrase;
@@ -168,8 +170,40 @@
       registerStudyCredit();
       alert("Shadowing concluído e registrado na sua ofensiva!");
       pickShadowPhrase();
-    });
-  }
+    }); // <-- linha 173 do seu print
+
+    const btnNextPhrase = $("#btnShadowNextPhrase");
+    if (btnNextPhrase) btnNextPhrase.addEventListener("click", pickShadowPhrase);
+
+    const btnGenAI = $("#btnShadowGenAI");
+    if (btnGenAI) {
+      btnGenAI.addEventListener("click", async () => {
+        const state = getState();
+        const lang = state.activeLang;
+        const level = state.languages[lang]?.level || "A1";
+        btnGenAI.disabled = true;
+        btnGenAI.textContent = "Gerando...";
+        try {
+          const ai = await callGeminiJSON(
+            `Gere 8 frases naturais e úteis do dia a dia para treino de shadowing em ${lang}, nível ${level}. Retorne SOMENTE JSON: {"phrases":["frase 1","frase 2"]}`,
+            `Idioma: ${lang}, Nível: ${level}`
+          );
+          if (ai.phrases?.length) {
+            if (!state.shadowPhrasesCustom) state.shadowPhrasesCustom = {};
+            state.shadowPhrasesCustom[lang] = ai.phrases;
+            saveState();
+            pickShadowPhrase();
+            alert(`${ai.phrases.length} frases de shadowing geradas para ${lang} e salvas offline!`);
+          }
+        } catch (e) {
+          alert(`Não foi possível gerar agora (${e.message}). Verifique sua chave Gemini em 'IA & Backup'.`);
+        } finally {
+          btnGenAI.disabled = false;
+          btnGenAI.textContent = "Gerar frases (IA)";
+        }
+      });
+    }
+  } // <-- linha 174 do seu print
 
   /* =========================================================
      2. DIÁRIO ALEATÓRIO & ROTEIROS HIPOTÉTICOS ENCADEADOS

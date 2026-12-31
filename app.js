@@ -138,7 +138,8 @@
     reverseQueue: [], // traduções reversas pendentes/geradas
     parenTracker: {}, // topic -> [dates...] para detector de "parêntese viciado"
     aiCache: {},
-    shadowDoneToday: false
+    shadowDoneToday: false,
+    shadowPhrasesCustom: {},
   });
 
   function loadState() {
@@ -536,6 +537,7 @@
     parseMarkers,
     callGeminiJSON,
     registerStudyCredit,
+    renderLangSelect,
     renderToday,
     renderStudio,
     renderVocab,
@@ -622,15 +624,17 @@
     // Captura relâmpago (Dúvida de rua)
     const dlg = $("#quickCaptureDialog");
     $("#btnQuickCapture").addEventListener("click", () => dlg.showModal());
+    $("#btnCancelQuickCapture").addEventListener("click", () => dlg.close());
     $("#btnSaveQuickCapture").addEventListener("click", () => {
       const term = $("#quickTerm").value.trim();
       const ctx = $("#quickCtx").value.trim();
-      if (!term) return;
+      if (!term) return alert("Digite a expressão ou palavra.");
       state.streetCaptures.push({ id: "sc_" + Date.now(), date: todayISO(), term, ctx });
       $("#quickTerm").value = "";
       $("#quickCtx").value = "";
       saveState();
       renderToday();
+      dlg.close();
     });
 
     // Configurações & Backup
@@ -671,10 +675,61 @@
       reader.readAsText(file);
     });
 
-    if ("serviceWorker" in navigator) {
+   if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
     }
-  }
+
+    // + Adicionar Nova Língua (lista pronta)
+    const btnAddLang = $("#btnAddLanguage");
+    if (btnAddLang) {
+      btnAddLang.addEventListener("click", () => {
+        const [code, name] = $("#newLangPreset").value.split("|");
+        const level = $("#newLangLevel").value;
+        state.languages[code] = { code, name, level, register: "neutro", vocabTier: "1k" };
+        state.activeLang = code;
+        saveState();
+        renderLangSelect();
+        renderToday();
+        renderStudio();
+        renderVocab();
+        alert(`Língua "${name}" (${level}) adicionada e ativada!`);
+      });
+    }
+    // Importar Vocabulário JSON (1k-20k)
+    const btnImpVocab = $("#btnImportVocab");
+    if (btnImpVocab) {
+      btnImpVocab.addEventListener("click", () => {
+        const raw = $("#vocabImportInput").value.trim();
+        if (!raw) return alert("Cole o array JSON de palavras.");
+        try {
+          const arr = JSON.parse(raw);
+          const list = Array.isArray(arr) ? arr : [arr];
+          let added = 0;
+          list.forEach((v, i) => {
+            if (!v.word || !v.senses) return;
+            state.vocab.push({
+              id: v.id || `v_imp_${Date.now()}_${i}`,
+              lang: v.lang || state.activeLang,
+              tier: v.tier || "1k",
+              word: v.word,
+              ipa: v.ipa || "",
+              contextSentence: v.contextSentence || `Use "${v.word}" em uma frase.`,
+              targetSenseId: v.targetSenseId || v.senses[0]?.id || "s1",
+              senses: v.senses,
+              srs: { interval: 1, due: todayISO() }
+            });
+            added++;
+          });
+          $("#vocabImportInput").value = "";
+          saveState();
+          renderVocab();
+          alert(`${added} palavra(s) importada(s) para o vocabulário!`);
+        } catch {
+          alert("JSON inválido. Confira se copiou do '[' até o ']'.");
+        }
+      });
+    }
+  } // <-- esta é a linha 679 do seu print
 
   bindCore();
   renderLangSelect();

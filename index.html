@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="styles.css" />
   <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#0f131a" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%234da3ff'/><text x='50%' y='62%' font-size='52' font-family='Arial' font-weight='bold' text-anchor='middle' fill='%2308111e'>LF</text></svg>" />
 </head>
 <body>
   <header class="topbar">
@@ -155,6 +156,14 @@
           </div>
         </div>
         <div class="mt" id="vocabCardArea"></div>
+        <div class="card mt">
+        <h3>Importar Vocabulário (JSON)</h3>
+        <p class="muted">Cole um array JSON de palavras (faixas 1k–20k) para adicionar direto ao app.</p>
+        <textarea id="vocabImportInput" rows="4" class="mt" placeholder='[{"lang":"en-US","tier":"1k","word":"bank","ipa":"/bæŋk/","contextSentence":"We sat on the river ___.","targetSenseId":"s2","senses":[{"id":"s1","meaningPt":["banco"],"hint":"dinheiro"},{"id":"s2","meaningPt":["margem"],"hint":"rio"}]}]'></textarea>
+        <div class="row gap mt">
+          <button id="btnImportVocab" class="btn btn-secondary" type="button">Importar palavras</button>
+        </div>
+      </div>
       </div>
     </section>
 
@@ -170,6 +179,8 @@
           <button id="btnShadowStop" class="btn btn-ghost" type="button" disabled>Parar</button>
           <button id="btnShadowPlayAB" class="btn btn-secondary" type="button" disabled>3. Comparar A/B</button>
           <button id="btnShadowCheck" class="btn btn-primary" type="button" disabled>Concluir Shadowing</button>
+          <button id="btnShadowNextPhrase" class="btn btn-ghost" type="button">Outra frase</button>
+          <button id="btnShadowGenAI" class="btn btn-accent" type="button">Gerar frases (IA)</button>
         </div>
         <audio id="shadowAudioRef" controls class="mt hidden"></audio>
         <audio id="shadowAudioUser" controls class="mt hidden"></audio>
@@ -270,19 +281,45 @@
           </div>
           <p id="storageStatus" class="muted mt"></p>
         </div>
+<div class="card mt">
+        <h2>+ Adicionar Nova Língua</h2>
+        <div class="row wrap gap mt">
+          <select id="newLangPreset" style="flex:1; min-width:180px;">
+            <option value="es-ES|Espanhol (ES)">Espanhol (Espanha)</option>
+            <option value="es-MX|Espanhol (MX)">Espanhol (América Latina)</option>
+            <option value="fr-FR|Francês">Francês</option>
+            <option value="de-DE|Alemão">Alemão</option>
+            <option value="it-IT|Italiano">Italiano</option>
+            <option value="ko-KR|Coreano">Coreano</option>
+            <option value="zh-CN|Mandarim">Mandarim (Chinês)</option>
+            <option value="ru-RU|Russo">Russo</option>
+            <option value="pt-PT|Português (PT)">Português (Portugal)</option>
+            <option value="en-AU|Inglês (AU)">Inglês (Austrália)</option>
+          </select>
+          <select id="newLangLevel">
+            <option value="A1">A1</option>
+            <option value="A2">A2</option>
+            <option value="B1">B1</option>
+            <option value="B2">B2</option>
+            <option value="C1">C1</option>
+          </select>
+          <button id="btnAddLanguage" class="btn btn-primary" type="button">Adicionar língua</button>
+        </div>
       </div>
+    
     </section>
   </main>
 
   <!-- Modal Dúvida de Rua -->
+  <!-- Modal Dúvida de Rua -->
   <dialog id="quickCaptureDialog" class="dialog">
-    <form method="dialog" class="dialog-card">
+    <form method="dialog" class="dialog-card" novalidate>
       <h3>Captura Relâmpago (2s)</h3>
-      <input id="quickTerm" type="text" placeholder="Expressão, palavra ou frase ouvida..." required />
+      <input id="quickTerm" type="text" placeholder="Expressão, palavra ou frase ouvida..." />
       <input id="quickCtx" type="text" placeholder="Contexto (jogo, série, aula, conversa)" class="mt" />
       <div class="row end gap mt">
-        <button class="btn btn-ghost" value="cancel">Cancelar</button>
-        <button id="btnSaveQuickCapture" class="btn btn-primary" value="default">Salvar</button>
+        <button id="btnCancelQuickCapture" class="btn btn-ghost" type="button">Cancelar</button>
+        <button id="btnSaveQuickCapture" class="btn btn-primary" type="button">Salvar</button>
       </div>
     </form>
   </dialog>
