@@ -23,13 +23,14 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  const req = event.request;
-  if (req.method !== "GET" || req.url.includes("generativelanguage.googleapis.com")) return;
+  if (event.request.method !== "GET") return;
   event.respondWith(
-    caches.match(req).then((cached) => cached || fetch(req).then((res) => {
-      const copy = res.clone();
-      caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-      return res;
-    }).catch(() => caches.match("./index.html")))
+    fetch(event.request)
+      .then((res) => {
+        const copy = res.clone();
+        caches.open("lexiforge-cache").then((c) => c.put(event.request, copy));
+        return res;
+      })
+      .catch(() => caches.match(event.request))
   );
 });

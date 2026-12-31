@@ -273,12 +273,13 @@
         <div class="card">
           <h2>Backup & Restauração JSON</h2>
           <div class="row wrap gap mt">
-            <button id="btnExportBackup" class="btn btn-secondary" type="button">Baixar backup JSON</button>
-            <label class="btn btn-ghost">
-              Restaurar JSON
-              <input id="restoreFileInput" type="file" accept="application/json" hidden />
-            </label>
-          </div>
+          <button id="btnExportBackup" class="btn btn-secondary" type="button">Baixar backup JSON</button>
+          <label class="btn btn-ghost">
+            Restaurar JSON
+            <input id="restoreFileInput" type="file" accept=".json" hidden />
+          </label>
+          <button id="btnForceUpdate" class="btn btn-ghost" type="button">Atualizar app</button>
+        </div>
           <p id="storageStatus" class="muted mt"></p>
         </div>
 <div class="card mt">

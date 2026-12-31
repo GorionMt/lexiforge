@@ -541,8 +541,9 @@
       });
       saveState();
     };
+  }
 
-  // Expor API interna para o modules.js (Parte 3)
+  // Export API interna para o modules.js (Parte 3)
   window.LexiForge = {
     getState: () => state,
     saveState,
@@ -744,12 +745,27 @@
         }
       });
     }
-  } // <-- esta é a linha 679 do seu print
+  // Forçar atualização (limpa cache/SW sem apagar localStorage)
+    const btnUpd = $("#btnForceUpdate");
+    if (btnUpd) {
+      btnUpd.addEventListener("click", async () => {
+        if ("serviceWorker" in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.unregister()));
+        }
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        }
+        location.reload();
+    });
+  }
+}
 
-  bindCore();
-  renderLangSelect();
-  renderToday();
-  renderStudio();
-  renderVocab();
-  updateStorageStatus();
+bindCore();
+renderLangSelect();
+renderToday();
+renderStudio();
+renderVocab();
+updateStorageStatus();
 })();
